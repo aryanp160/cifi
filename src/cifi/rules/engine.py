@@ -2,7 +2,7 @@ from typing import List, Optional
 
 from cifi.intelligence.detectors import EnvironmentDetector
 from cifi.intelligence.fingerprints import FingerprintGenerator
-from cifi.models import CIFailureReport
+from cifi.models import CIFailureReport, FailureCategory
 from cifi.rules.base import Rule
 from cifi.rules.builtin import (
     AssertionFailureRule,
@@ -59,7 +59,9 @@ class RuleEngine:
             report.detected_framework = framework
 
         for diagnostic in report.diagnostics:
-            # Clear derived fields so reprocessing does not retain stale matches.
+            # Only clear the category when it was previously assigned by this engine.
+            if diagnostic.rule_match is not None:
+                diagnostic.category = FailureCategory.UNKNOWN_FAILURE
             diagnostic.rule_match = None
             diagnostic.fingerprint = None
             diagnostic.explainability = None
