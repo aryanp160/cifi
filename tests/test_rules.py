@@ -66,3 +66,19 @@ def test_docker_and_lock_errors_are_classified():
     lock = classify("database is locked: lock wait timeout")
     assert docker.category == FailureCategory.DOCKER_ERROR
     assert lock.category == FailureCategory.LOCK_TIMEOUT
+
+
+def test_jest_failed_suite_marker_gets_specific_fingerprint():
+    diag = DiagnosticItem(
+        summary="Header Component renders user avatar",
+        message="FAIL src/components/Header.test.js",
+    )
+    report = CIFailureReport(diagnostics=[diag])
+    processed = RuleEngine().process_report(
+        report,
+        log_text="FAIL src/components/Header.test.js\\nnpm ERR! Test failed",
+    )
+    result = processed.diagnostics[0]
+    assert result.rule_match is not None
+    assert result.rule_match.rule_id == "R003"
+    assert result.fingerprint == "JEST-ASSERTION-001"
