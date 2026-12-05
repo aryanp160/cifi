@@ -106,6 +106,16 @@ def benchmark_cmd():
     console.print(table)
 
     if report.sla_violations:
+        failures = [case for case in report.results if not case.passed]
+        if failures:
+            failure_table = Table(title="Failed benchmark cases", show_header=True, header_style="bold red")
+            failure_table.add_column("Case", style="cyan")
+            failure_table.add_column("Actual", style="yellow")
+            failure_table.add_column("Reason", style="white")
+            for case in failures:
+                actual = f"{case.actual_category} / {case.actual_fingerprint} / {case.actual_confidence}"
+                failure_table.add_row(case.case_id, actual, case.error_message or "Unknown mismatch")
+            console.print(failure_table)
         for violation in report.sla_violations:
             console.print(f"[red]✗ {violation}[/red]")
         raise click.exceptions.Exit(1)
