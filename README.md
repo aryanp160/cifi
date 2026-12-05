@@ -97,7 +97,7 @@ Rules use regular-expression signatures over parser diagnostics. They are intent
 
 The repository contains a small, curated benchmark corpus described by `benchmarks/manifest.json`. The benchmark command checks each case's expected category, fingerprint and confidence label, then enforces the accuracy, runtime and regression limits declared in that manifest.
 
-The corpus currently contains five cases. Its results measure only those fixtures; they must not be interpreted as general accuracy across all CI systems, repositories or failure modes. Runtime is machine- and environment-dependent.
+The corpus currently contains seventeen synthetic cases covering all 15 rule IDs, with separate GitHub Actions, pytest, Jest and uv examples. These fixtures are a regression set, not a representative sample of all real-world CI failures. Its results measure only those fixtures; they must not be interpreted as general accuracy across all CI systems, repositories or failure modes. Runtime is machine- and environment-dependent.
 
 Supported log formats and signatures are evolving. cifi does not currently claim complete CI-provider coverage, automatic root-cause proof or universal diagnosis coverage.
 
