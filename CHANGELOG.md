@@ -20,7 +20,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ### Fixed
 - Keep caller-owned custom rule lists unchanged when constructing the rule engine.
-- Avoid retaining stale derived classification when a report is processed repeatedly.
+- Avoid retaining stale derived classification or confidence when a report is processed repeatedly.
+- Report zero confidence for diagnostics that do not match a built-in rule.
 - Resolve benchmark fixtures from an installed package as well as a source checkout.
 
 ### Security and repository hygiene
