@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cifi"
-version = "0.1.0a2"
-description = "cifi — Log Intelligence Engine (80% Failure Diagnosis Without AI)"
+version = "0.2.2a0"
+description = "Deterministic CI log diagnostics with explainable failure classification"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
@@ -24,6 +24,7 @@ dev = [
     "pytest-cov>=4.0.0",
     "mypy>=1.0.0",
     "ruff>=0.1.0",
+    "build>=1.2.0",
 ]
 
 [project.scripts]
@@ -31,6 +32,9 @@ cifi = "cifi.cli.main:cli"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cifi"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"benchmarks" = "cifi/benchmarks/corpus"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
