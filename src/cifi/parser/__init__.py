@@ -1,10 +1,11 @@
 from typing import Dict, Type
+
 from cifi.parser.base import BaseParser
-from cifi.parser.github_actions import GitHubActionsParser
-from cifi.parser.pytest_parser import PytestParser
-from cifi.parser.jest_parser import JestParser
 from cifi.parser.cargo_parser import CargoParser
 from cifi.parser.generic_parser import GenericParser
+from cifi.parser.github_actions import GitHubActionsParser
+from cifi.parser.jest_parser import JestParser
+from cifi.parser.pytest_parser import PytestParser
 
 PARSER_REGISTRY: Dict[str, Type[BaseParser]] = {
     "github_actions": GitHubActionsParser,
@@ -16,18 +17,30 @@ PARSER_REGISTRY: Dict[str, Type[BaseParser]] = {
 
 
 def get_parser(name_or_content: str, auto_detect: bool = True) -> BaseParser:
-    """Retrieve a parser by explicit name or auto-detect based on log heuristics."""
-    if name_or_content in PARSER_REGISTRY:
-        return PARSER_REGISTRY[name_or_content]()
+    """Retrieve a parser by explicit name or detect one from log content."""
+    parser_name = name_or_content.strip().lower()
+    if parser_name in PARSER_REGISTRY:
+        return PARSER_REGISTRY[parser_name]()
 
     if auto_detect:
-        if "##[error]" in name_or_content or "##[warning]" in name_or_content:
+        text = name_or_content.lower()
+        if "##[error]" in text or "##[warning]" in text:
             return GitHubActionsParser()
-        if "FAILED " in name_or_content and "::" in name_or_content:
+        if "failed " in text and "::" in text:
             return PytestParser()
-        if "FAIL " in name_or_content and (".test." in name_or_content or ".spec." in name_or_content or "Test Suites:" in name_or_content or "npm ERR!" in name_or_content):
+        if "fail " in text and (
+            ".test." in text
+            or ".spec." in text
+            or "test suites:" in text
+            or "npm err!" in text
+        ):
             return JestParser()
-        if "error[E" in name_or_content and "-->" in name_or_content:
+        if re_cargo_error(text):
             return CargoParser()
 
     return GenericParser()
+
+
+def re_cargo_error(text: str) -> bool:
+    """Return whether a log contains a Rust compiler diagnostic and source span."""
+    return "error[e" in text and "-->" in text

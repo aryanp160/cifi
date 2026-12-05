@@ -1,8 +1,8 @@
 {
-  "version": "0.2.1",
+  "version": "0.2.2a0",
   "sla_targets": {
-    "target_accuracy_rate": 100.0,
-    "max_avg_runtime_ms": 5.0,
+    "target_accuracy_rate": 100,
+    "max_avg_runtime_ms": 5,
     "max_regressions": 0
   },
   "cases": [
@@ -44,6 +44,102 @@
       "filename": "exit_137_oom.log",
       "expected_category": "memory_exceeded",
       "expected_fingerprint": "SYS-MEMORY-OOM-001",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-compile-001",
+      "category_folder": "generic",
+      "filename": "compilation_error.log",
+      "expected_category": "compilation_error",
+      "expected_fingerprint": "GENERIC-COMPILATION-ERROR-R001",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-timeout-001",
+      "category_folder": "generic",
+      "filename": "timeout.log",
+      "expected_category": "timeout",
+      "expected_fingerprint": "GENERIC-TIMEOUT-R004",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-permission-001",
+      "category_folder": "generic",
+      "filename": "permission_denied.log",
+      "expected_category": "permission_denied",
+      "expected_fingerprint": "GENERIC-PERMISSION-DENIED-R005",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-file-001",
+      "category_folder": "generic",
+      "filename": "file_not_found.log",
+      "expected_category": "file_not_found",
+      "expected_fingerprint": "GENERIC-FILE-NOT-FOUND-R006",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-network-001",
+      "category_folder": "generic",
+      "filename": "network_error.log",
+      "expected_category": "network_error",
+      "expected_fingerprint": "NET-CONNECTION-REFUSED-001",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-db-001",
+      "category_folder": "generic",
+      "filename": "database_migration.log",
+      "expected_category": "database_migration",
+      "expected_fingerprint": "DB-SCHEMA-MIGRATION-001",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-env-001",
+      "category_folder": "generic",
+      "filename": "environment_variable.log",
+      "expected_category": "environment_variable",
+      "expected_fingerprint": "ENV-SECRET-MISSING-001",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-type-001",
+      "category_folder": "generic",
+      "filename": "type_mismatch.log",
+      "expected_category": "type_mismatch",
+      "expected_fingerprint": "GENERIC-TYPE-MISMATCH-R011",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-lock-001",
+      "category_folder": "generic",
+      "filename": "lock_timeout.log",
+      "expected_category": "lock_timeout",
+      "expected_fingerprint": "GENERIC-LOCK-TIMEOUT-R012",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-docker-001",
+      "category_folder": "generic",
+      "filename": "docker_error.log",
+      "expected_category": "docker_error",
+      "expected_fingerprint": "DOCKER-CONTAINER-EXIT-137",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-disk-001",
+      "category_folder": "generic",
+      "filename": "disk_space.log",
+      "expected_category": "disk_space",
+      "expected_fingerprint": "SYS-DISK-ENOSPC-001",
+      "expected_confidence": "HIGH"
+    },
+    {
+      "id": "generic-depconflict-001",
+      "category_folder": "generic",
+      "filename": "dependency_conflict.log",
+      "expected_category": "dependency_conflict",
+      "expected_fingerprint": "GENERIC-DEPENDENCY-CONFLICT-R015",
       "expected_confidence": "HIGH"
     }
   ]

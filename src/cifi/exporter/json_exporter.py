@@ -47,7 +47,7 @@ class JSONExporter:
             exp = f.get("explainability", {})
             remediation = f.get("suggested_remediation")
             fp = f.get("fingerprint")
-            conf = f.get("confidence_score", 0.9)
+            conf = f.get("confidence_score", 0.0)
             conf_str = "HIGH" if conf >= 0.85 else ("MEDIUM" if conf >= 0.60 else "LOW")
 
             output.append(f"[{idx}] {f.get('summary')}")

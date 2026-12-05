@@ -24,3 +24,10 @@ def test_node_jest_detection():
     lang, fw = EnvironmentDetector.detect(sample_log)
     assert lang == Language.NODE
     assert fw == Framework.JEST
+
+
+def test_detector_is_case_insensitive():
+    sample_log = "RUNNING UV SYNC\\nPYTEST SESSION STARTS\\nModuleNotFoundError: no module named jwt"
+    lang, framework = EnvironmentDetector.detect(sample_log)
+    assert lang == Language.PYTHON
+    assert framework == Framework.UV

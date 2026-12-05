@@ -77,3 +77,8 @@ def test_generic_parser_fallback():
 
     assert len(report.diagnostics) == 1
     assert "database connection failed" in report.diagnostics[0].summary
+
+
+def test_github_actions_auto_detection_is_case_insensitive():
+    sample_log = "##[ERROR]file=src/app.py,line=4::ModuleNotFoundError: missing package"
+    assert isinstance(get_parser(sample_log), GitHubActionsParser)
