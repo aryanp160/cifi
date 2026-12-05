@@ -66,6 +66,7 @@ class RuleEngine:
             diagnostic.fingerprint = None
             diagnostic.explainability = None
             diagnostic.suggested_remediation = None
+            diagnostic.confidence_score = 0.0
 
             for rule in self.rules:
                 match = rule.evaluate(diagnostic)
