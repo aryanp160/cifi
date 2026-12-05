@@ -1,5 +1,7 @@
 # cifi — deterministic CI failure intelligence
 
+[![CI](https://github.com/aryanp160/cifi/actions/workflows/ci.yml/badge.svg)](https://github.com/aryanp160/cifi/actions/workflows/ci.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
 cifi is an open-source command-line tool that parses CI logs, extracts diagnostic signals and applies explicit rules to classify a set of common build and test failures. It is designed to be deterministic and inspectable: the same input and rule set produce the same classifications.
 
 - Python: 3.10+
@@ -115,7 +117,7 @@ log input
 
 ## Contributing
 
-Issues and pull requests are welcome. Please include a representative redacted log fixture, the expected classification and a regression test when proposing a new signature. Do not commit production logs, credentials, tokens, personal data, coverage artifacts or Python bytecode.
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. For security-sensitive reports, follow [SECURITY.md](SECURITY.md). Never include production logs, credentials, tokens or personal data.
 
 ## License
 
