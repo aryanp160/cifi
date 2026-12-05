@@ -79,7 +79,7 @@ class AssertionFailureRule(RegexRule):
     confidence = 0.95
     remediation = "Compare the expected and actual values, then inspect the failing test and code path."
     pattern = re.compile(
-        r"(AssertionError|assert |Expected:|Jest Test Failure|Pytest Failure|Test failed)",
+        r"(AssertionError|assert |Expected:|Jest Test Failure|Pytest Failure|Test failed|^FAIL\\s+)",
         re.IGNORECASE,
     )
 
