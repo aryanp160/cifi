@@ -1,12 +1,21 @@
 from cifi.rules.base import Rule
 from cifi.rules.engine import RuleEngine
 from cifi.rules.builtin import (
-    CompilationErrorRule,
-    MissingDependencyRule,
     AssertionFailureRule,
-    MemoryExceededRule,
+    CompilationErrorRule,
+    DatabaseMigrationRule,
+    DependencyConflictRule,
+    DockerContainerRule,
+    DiskSpaceRule,
     EnvironmentVariableRule,
+    FileNotFoundRule,
+    LockTimeoutRule,
+    MemoryExceededRule,
+    MissingDependencyRule,
+    NetworkConnectionRule,
+    PermissionDeniedRule,
     TimeoutRule,
+    TypeMismatchRule,
 )
 
 __all__ = [
@@ -15,7 +24,16 @@ __all__ = [
     "CompilationErrorRule",
     "MissingDependencyRule",
     "AssertionFailureRule",
-    "MemoryExceededRule",
-    "EnvironmentVariableRule",
     "TimeoutRule",
+    "PermissionDeniedRule",
+    "FileNotFoundRule",
+    "MemoryExceededRule",
+    "NetworkConnectionRule",
+    "DatabaseMigrationRule",
+    "EnvironmentVariableRule",
+    "TypeMismatchRule",
+    "LockTimeoutRule",
+    "DockerContainerRule",
+    "DiskSpaceRule",
+    "DependencyConflictRule",
 ]
