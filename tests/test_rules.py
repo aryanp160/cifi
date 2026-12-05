@@ -82,3 +82,38 @@ def test_jest_failed_suite_marker_gets_specific_fingerprint():
     assert result.rule_match is not None
     assert result.rule_match.rule_id == "R003"
     assert result.fingerprint == "JEST-ASSERTION-001"
+
+
+def test_unmatched_diagnostic_has_low_confidence():
+    diag = DiagnosticItem(
+        summary="Routine process output",
+        message="No supported failure signature is present.",
+    )
+    processed = RuleEngine().process_report(CIFailureReport(diagnostics=[diag]))
+    result = processed.diagnostics[0]
+    assert result.category == FailureCategory.UNKNOWN_FAILURE
+    assert result.rule_match is None
+    assert result.confidence_score == 0.0
+    assert result.confidence_level == ConfidenceLevel.LOW
+
+
+def test_reprocessing_clears_confidence_from_a_previous_match():
+    diag = DiagnosticItem(
+        summary="ModuleNotFoundError: No module named 'requests'",
+        message="ModuleNotFoundError: No module named 'requests'",
+    )
+    report = CIFailureReport(diagnostics=[diag])
+    engine = RuleEngine()
+
+    engine.process_report(report)
+    assert diag.rule_match is not None
+    assert diag.confidence_score >= 0.85
+
+    diag.summary = "Routine process output"
+    diag.message = "No supported failure signature is present."
+    engine.process_report(report)
+
+    assert diag.rule_match is None
+    assert diag.category == FailureCategory.UNKNOWN_FAILURE
+    assert diag.confidence_score == 0.0
+    assert diag.confidence_level == ConfidenceLevel.LOW
