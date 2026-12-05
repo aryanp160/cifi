@@ -101,7 +101,7 @@ class DiagnosticItem(BaseModel):
     summary: str = Field(..., description="Short single-line description of the error")
     message: str = Field("", description="Detailed error message or stack trace string")
     fingerprint: Optional[str] = Field(None, description="Deterministic fingerprint ID (e.g. PYTHON-IMPORT-UV-001)")
-    confidence_score: float = Field(0.90, ge=0.0, le=1.0, description="Internal float confidence score")
+    confidence_score: float = Field(0.0, ge=0.0, le=1.0, description="Confidence score of the matched rule; zero when no rule matched")
     explainability: Optional[ExplainabilityBlock] = Field(None, description="Explainability block answering Why?")
     location: Optional[CodeLocation] = Field(None, description="Extracted code location")
     context: Optional[LogContext] = Field(None, description="Log line context block")
