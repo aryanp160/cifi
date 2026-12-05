@@ -1,103 +1,122 @@
-# cifi — Log Intelligence Engine (v0.1.0-alpha.1)
+# cifi — deterministic CI failure intelligence
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Engine Mode: Zero-AI](https://img.shields.io/badge/engine-100%25%20Deterministic%20(No--AI)-brightgreen.svg)](https://github.com/aryanp160/cifi)
+cifi is an open-source command-line tool that parses CI logs, extracts diagnostic signals and applies explicit rules to classify a set of common build and test failures. It is designed to be deterministic and inspectable: the same input and rule set produce the same classifications.
 
-**`cifi`** is a high-performance **Log Intelligence Engine** engineered to diagnose **80%+ of common CI build failures deterministically WITHOUT AI**.
+- Python: 3.10+
+- License: Apache-2.0
+- Current development version: 0.2.2a0
+- Runtime dependencies: Pydantic, Click and Rich
+- No external AI service is required for parsing, classification or remediation guidance
 
-$$\text{Log} \longrightarrow \text{Parser} \longrightarrow \text{Normalizer} \longrightarrow \text{Rule Engine} \longrightarrow \text{Actionable Remediation Report}$$
+## What it does
 
----
+cifi currently includes format-aware parsing for GitHub Actions annotations, pytest, Jest, Cargo and a generic fallback. Its rule engine contains 15 built-in signature rules (R001–R015) for selected failure categories. A diagnostic can include a category, matched rule, deterministic fingerprint, confidence level, explanation, source location and suggested next step.
 
-## 🎯 Why No-AI Engine?
+A rule match is a heuristic classification, not proof of root cause. Confidence is a categorical indicator derived from the rule's configured score; it is not a calibrated probability. Logs that do not match a supported signature may remain unclassified.
 
-When CI build pipelines fail, sending raw 50,000-line logs to LLM APIs is expensive, slow, and unreliable. `cifi` executes a deterministic 5-stage pipeline locally in milliseconds, delivering:
+## Install
 
-1. **Zero LLM Cost & Microsecond Benchmarks**: Diagnoses failures locally in <5ms.
-2. **80%+ Common Failure Diagnosis**: Identifies root causes with 15 deterministic classification rules (`R001` - `R015`).
-3. **Actionable Remediation Hints**: Provides exact non-AI fix instructions (e.g. precise `pip`/`npm` command, ENV variable check, DB migration command).
-4. **Structured JSON & Token-Dense AI Prompts**: Generates clean JSON schema or compact prompt blocks if downstream LLMs are used.
-
----
-
-## ⚙️ 5-Stage Pipeline Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   LogIntelligencePipeline                                   │
-│                                                                                             │
-│  ┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐            │
-│  │  Raw Log     │ ──▶ │  Log Parser  │ ──▶ │  Normalizer  │ ──▶ │ Rule Engine  │ ──┐        │
-│  └──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘   │        │
-│                                                                                    │        │
-│  ┌──────────────┐     ┌────────────────────────────────────────────────────────┐   │        │
-│  │ Final Report │ ◄── │ Actionable Remediation Hints (80% No-AI Diagnosis)     │ ◄─┘        │
-│  └──────────────┘     └────────────────────────────────────────────────────────┘            │
-└─────────────────────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 📜 Deterministic Rule Catalog (80% Non-AI Coverage)
-
-| Rule ID | Rule Name | Category | Actionable Remediation Hint |
-| :--- | :--- | :--- | :--- |
-| **`R001`** | Compilation or Syntax Error | `compilation_error` | Check syntax at reported file location and verify imports/types. |
-| **`R002`** | Missing Dependency | `missing_dependency` | Install missing package or add to pyproject.toml / package.json / Cargo.toml. |
-| **`R003`** | Test Assertion Failure | `assertion_failure` | Inspect test assertion expectations vs actual return values. |
-| **`R004`** | Execution Timeout | `timeout` | Increase job timeout in CI config or optimize slow blocking operations. |
-| **`R005`** | Permission or Authentication Denied | `permission_denied` | Verify file read/write permissions or update secret access tokens. |
-| **`R006`** | File Not Found | `file_not_found` | Verify path exists or add build step to generate required file. |
-| **`R007`** | Memory Exceeded / OOM | `memory_exceeded` | Increase memory limits on CI worker runner or optimize memory allocations. |
-| **`R008`** | Network Connection Failure | `network_error` | Verify network connectivity, proxy settings, or remote host availability. |
-| **`R009`** | Database Schema / Migration Issue | `database_migration` | Run database migration scripts (e.g. alembic upgrade head / prisma db push). |
-| **`R010`** | Missing Environment Variable | `environment_variable` | Set missing environment variable in CI secrets / .env configuration. |
-| **`R011`** | Type Mismatch Error | `type_mismatch` | Check type annotations, function signature parameters, and type conversions. |
-| **`R012`** | Lock or Resource Deadlock | `lock_timeout` | Clear stale lock files or ensure concurrent jobs release locks. |
-| **`R013`** | Docker Container Failure | `docker_error` | Check Dockerfile build syntax, container memory limits (exit 137), or image credentials. |
-| **`R014`** | Disk Space Exhausted | `disk_space` | Clean temporary build artifacts or expand disk storage allocation on CI runner. |
-| **`R015`** | Dependency Version Conflict | `dependency_conflict` | Resolve package version pin constraints in lockfile or lock compatible versions. |
-
----
-
-## Quickstart Usage
+From a source checkout:
 
 ```bash
-# 1. Inspect built-in deterministic rules & remediation table
-cifi rules
+python -m pip install .
+cifi --version
+```
 
-# 2. Run Log Intelligence Engine on a CI log
-cifi parse examples/sample_github_actions.log
+For development:
 
-# 3. Export JSON report with execution benchmark time
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+## Quick start
+
+Parse a log file:
+
+```bash
+cifi parse build.log
+```
+
+Export machine-readable JSON:
+
+```bash
 cifi parse build.log --json
-
-# 4. Generate LLM prompt context with actionable fix hints
-cifi parse build.log --ai-prompt
 ```
 
----
+Write the report to a file:
 
-## Python API Usage
-
-```python
-from cifi.pipeline import LogIntelligencePipeline
-
-raw_log = "##[error]file=src/auth.py,line=42::ModuleNotFoundError: No module named 'pyjwt'"
-
-# Execute 5-stage Log Intelligence Engine
-pipeline = LogIntelligencePipeline()
-report = pipeline.run(raw_log, source_name="ci_workflow.log")
-
-print(f"Benchmark: {report.execution_time_ms} ms")
-for diag in report.diagnostics:
-    print(f"Rule: {diag.rule_match.rule_id} ({diag.rule_match.rule_name})")
-    print(f"Fix:  {diag.suggested_remediation}")
+```bash
+cifi parse build.log --json --output report.json
 ```
 
----
+Send log text over stdin:
+
+```bash
+cat build.log | cifi parse --json
+```
+
+Force a parser when automatic detection is not appropriate:
+
+```bash
+cifi parse build.log --parser pytest --verbose
+```
+
+List available rules and run the curated regression corpus:
+
+```bash
+cifi rules
+cifi benchmark
+```
+
+The `--ai-prompt` option formats the report for optional downstream use by an LLM. It does not call a model or transmit logs.
+
+## Built-in rule catalogue
+
+| ID | Failure category | Typical signatures |
+|---|---|---|
+| R001 | Compilation or syntax error | SyntaxError, compiler error codes |
+| R002 | Missing dependency | ModuleNotFoundError, Cannot find module |
+| R003 | Assertion failure | AssertionError, failed expectations |
+| R004 | Timeout | timed out, TimeoutError |
+| R005 | Permission denied | EACCES, PermissionError, authorization failures |
+| R006 | File not found | FileNotFoundError, ENOENT |
+| R007 | Memory exceeded | OOMKilled, MemoryError, heap exhaustion |
+| R008 | Network failure | ECONNREFUSED, DNS resolution failures |
+| R009 | Database migration | missing tables/relations, migration failures |
+| R010 | Missing environment variable | missing required environment keys |
+| R011 | Type mismatch | TypeError, incompatible types |
+| R012 | Lock timeout | deadlock and lock acquisition failures |
+| R013 | Docker failure | daemon, image pull and build failures |
+| R014 | Disk space | ENOSPC, no space left on device |
+| R015 | Dependency conflict | ERESOLVE, ResolutionImpossible |
+
+Rules use regular-expression signatures over parser diagnostics. They are intentionally conservative and are not a replacement for reviewing the surrounding log, application context or infrastructure.
+
+## Benchmarking and limitations
+
+The repository contains a small, curated benchmark corpus described by `benchmarks/manifest.json`. The benchmark command checks each case's expected category, fingerprint and confidence label, then enforces the accuracy, runtime and regression limits declared in that manifest.
+
+The corpus currently contains five cases. Its results measure only those fixtures; they must not be interpreted as general accuracy across all CI systems, repositories or failure modes. Runtime is machine- and environment-dependent.
+
+Supported log formats and signatures are evolving. cifi does not currently claim complete CI-provider coverage, automatic root-cause proof or universal diagnosis coverage.
+
+## Architecture
+
+```text
+log input
+  -> format selection
+  -> parser
+  -> diagnostic normalisation
+  -> deterministic rule engine
+  -> fingerprint and explainability metadata
+  -> Rich terminal / JSON / optional LLM prompt text
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Please include a representative redacted log fixture, the expected classification and a regression test when proposing a new signature. Do not commit production logs, credentials, tokens, personal data, coverage artifacts or Python bytecode.
 
 ## License
 
-Licensed under the [Apache-2.0 License](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).
