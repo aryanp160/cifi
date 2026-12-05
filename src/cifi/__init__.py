@@ -1,6 +1,3 @@
-"""cifi — Log Intelligence Engine.
+"""cifi — deterministic CI failure diagnostics."""
 
-Pure deterministic 5-stage pipeline for diagnosing 80%+ of CI failures without AI.
-"""
-
-__version__ = "0.1.0a2"
+__version__ = "0.2.2a0"
