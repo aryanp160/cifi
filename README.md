@@ -7,6 +7,7 @@ cifi is an open-source command-line tool that parses CI logs, extracts diagnosti
 - Python: 3.10+
 - License: Apache-2.0
 - Current development version: 0.2.2a0
+- Intended PyPI distribution name: `tesslore-cifi` (not published yet)
 - Runtime dependencies: Pydantic, Click and Rich
 - No external AI service is required for parsing, classification or remediation guidance
 
@@ -18,9 +19,11 @@ A rule match is a heuristic classification, not proof of root cause. Confidence 
 
 ## Install
 
-From a source checkout:
+The first PyPI release has not been published yet. Until then, install from a source checkout:
 
 ```bash
+git clone https://github.com/aryanp160/cifi.git
+cd cifi
 python -m pip install .
 cifi --version
 ```
@@ -31,6 +34,14 @@ For development:
 python -m pip install -e ".[dev]"
 python -m pytest
 ```
+
+After the first PyPI release is published, the distribution will be installed with:
+
+```bash
+python -m pip install tesslore-cifi
+```
+
+The installed command remains `cifi`, and the Python import package remains `cifi`.
 
 ## Quick start
 
