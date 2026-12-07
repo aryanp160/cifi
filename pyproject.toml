@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cifi"
+name = "tesslore-cifi"
 version = "0.2.2a0"
 description = "Deterministic CI log diagnostics with explainable failure classification"
 readme = "README.md"
@@ -17,6 +17,11 @@ dependencies = [
     "click>=8.0.0",
     "rich>=13.0.0",
 ]
+
+[project.urls]
+Homepage = "https://tesslore.in/products/"
+Repository = "https://github.com/aryanp160/cifi"
+Issues = "https://github.com/aryanp160/cifi/issues"
 
 [project.optional-dependencies]
 dev = [
