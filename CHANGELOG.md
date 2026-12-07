@@ -14,7 +14,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 
 ### Changed
 - Align package metadata and CLI version at 0.2.2a0.
-- Update documentation to describe current parser, rule and benchmark scope.
+- Use the Tesslore-scoped distribution name `tesslore-cifi`; retain the `cifi` CLI and import package.
+- Update documentation to describe current parser, rule, benchmark and installation scope.
 - Make parser and environment detection case-insensitive.
 - Make the benchmark command fail when a declared release gate is not met.
 
