@@ -105,3 +105,16 @@ def test_cli_enforces_maximum_diagnostics(tmp_path):
     assert result.exit_code == 0
     assert '"diagnostics_limit": 2' in result.output
     assert result.output.count('"category":') == 2
+
+def test_cli_redacts_secrets_in_pretty_terminal_output(tmp_path):
+    token = "ghp_" + ("B" * 32)
+    log_file = tmp_path / "secret-human.log"
+    log_file.write_text(f"##[error]token={token}\n", encoding="utf-8")
+
+    result = CliRunner().invoke(
+        cli, ["parse", str(log_file), "--redact-secrets"]
+    )
+
+    assert result.exit_code == 0
+    assert token not in result.output
+    assert "[REDACTED]" in result.output

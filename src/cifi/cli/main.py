@@ -10,6 +10,7 @@ from rich.text import Text
 from cifi import __version__
 from cifi.benchmarks import BenchmarkRunner
 from cifi.exporter import JSONExporter, OutputNormalizer
+from cifi.security import SecretRedactor
 from cifi.parser import PARSER_REGISTRY
 from cifi.pipeline import LogIntelligencePipeline
 from cifi.rules import RuleEngine
@@ -61,9 +62,12 @@ def _read_stdin(max_bytes: int) -> str:
     return content
 
 
-def _safe_terminal_text(value: object) -> str:
-    """Remove terminal controls and ANSI/OSC sequences from untrusted log text."""
-    cleaned = OutputNormalizer.strip_ansi(str(value))
+def _safe_terminal_text(value: object, redact_secrets: bool = False) -> str:
+    """Remove terminal controls and optionally redact credential patterns."""
+    rendered = str(value)
+    if redact_secrets:
+        rendered = SecretRedactor.redact_text(rendered)
+    cleaned = OutputNormalizer.strip_ansi(rendered)
     safe_chars = []
     for char in cleaned:
         if char == "\n":
@@ -117,7 +121,7 @@ def cli():
 @click.option(
     "--redact-secrets",
     is_flag=True,
-    help="Redact common credential patterns in JSON and AI-prompt output.",
+    help="Redact common credential patterns in all report output formats.",
 )
 def parse_cmd(
     logfile,
@@ -176,7 +180,7 @@ def parse_cmd(
                 max_bytes=max_report_bytes,
             )
         else:
-            _render_pretty_report(report, verbose=verbose)
+            _render_pretty_report(report, verbose=verbose, redact_secrets=redact_secrets)
             result_text = None
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -264,17 +268,18 @@ def list_rules_cmd():
     console.print(table)
 
 
-def _render_pretty_report(report, verbose: bool = False):
+def _render_pretty_report(report, verbose: bool = False, redact_secrets: bool = False):
     """Render diagnostics as literal Rich Text, never as user-controlled Rich markup."""
+    safe_text = lambda value: _safe_terminal_text(value, redact_secrets)
     header = Text()
     header.append("Log source: ", style="bold white")
-    header.append(_safe_terminal_text(report.log_source), style="cyan")
+    header.append(safe_text(report.log_source), style="cyan")
     header.append(" | Ecosystem: ", style="bold white")
-    header.append(_safe_terminal_text(report.detected_language.value.upper()), style="yellow")
+    header.append(safe_text(report.detected_language.value.upper()), style="yellow")
     header.append(" (")
-    header.append(_safe_terminal_text(report.detected_framework.value.upper()), style="cyan")
+    header.append(safe_text(report.detected_framework.value.upper()), style="cyan")
     header.append(") | Runtime: ")
-    header.append(_safe_terminal_text(report.execution_time_ms))
+    header.append(safe_text(report.execution_time_ms))
     header.append(" ms | Failures: ", style="bold white")
     header.append(str(report.failure_count), style="bold red")
 
@@ -294,7 +299,7 @@ def _render_pretty_report(report, verbose: bool = False):
         color = "red" if diagnostic.severity.value == "error" else "yellow"
         title = Text()
         title.append(f"[{diagnostic.severity.value.upper()}] #{index}: ", style=f"bold {color}")
-        title.append(_safe_terminal_text(diagnostic.summary), style=color)
+        title.append(safe_text(diagnostic.summary), style=color)
 
         location = "Unknown"
         if diagnostic.location:
@@ -330,14 +335,14 @@ def _render_pretty_report(report, verbose: bool = False):
 
         for label, value, value_style in fields:
             body.append(label, style="bold")
-            body.append(_safe_terminal_text(value), style=value_style)
+            body.append(safe_text(value), style=value_style)
             body.append("\n")
 
         if verbose and diagnostic.context and diagnostic.context.raw_lines:
             body.append("\nLog context:\n", style="bold")
             for context_line in diagnostic.context.raw_lines:
                 body.append("  │ ")
-                body.append(_safe_terminal_text(context_line))
+                body.append(safe_text(context_line))
                 body.append("\n")
 
         console.print(Panel(body, title=title, border_style=color))
