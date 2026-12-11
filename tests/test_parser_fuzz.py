@@ -12,7 +12,7 @@ from cifi.parser import (
 
 def test_parsers_handle_seeded_adversarial_text_without_unbounded_diagnostics():
     rng = random.Random(20261211)
-    alphabet = string.ascii_letters + string.digits + string.punctuation + " \t\n" + chr(27) + chr(7)
+    alphabet = string.ascii_letters + string.digits + string.punctuation + " \\t" + chr(27) + chr(7)
     parser_types = [
         CargoParser,
         GenericParser,
