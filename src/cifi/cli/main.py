@@ -1,18 +1,80 @@
 import sys
+from pathlib import Path
 
 import click
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from cifi import __version__
 from cifi.benchmarks import BenchmarkRunner
-from cifi.exporter import JSONExporter
+from cifi.exporter import JSONExporter, OutputNormalizer
 from cifi.parser import PARSER_REGISTRY
 from cifi.pipeline import LogIntelligencePipeline
 from cifi.rules import RuleEngine
 
 console = Console()
+DEFAULT_MAX_LOG_BYTES = 10 * 1024 * 1024
+DEFAULT_MAX_DIAGNOSTICS = 500
+DEFAULT_MAX_REPORT_BYTES = 20 * 1024 * 1024
+
+
+def _decode_log_bytes(raw: bytes) -> str:
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16", errors="replace")
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return raw.decode("utf-8-sig", errors="replace")
+    return raw.decode("utf-8", errors="replace")
+
+
+def _read_log_file(path: str, max_bytes: int) -> str:
+    log_path = Path(path)
+    if log_path.stat().st_size > max_bytes:
+        raise click.ClickException(
+            f"Log file exceeds --max-log-bytes ({max_bytes} bytes)."
+        )
+    with log_path.open("rb") as handle:
+        raw = handle.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise click.ClickException(
+            f"Log file grew beyond --max-log-bytes ({max_bytes} bytes) while reading."
+        )
+    return _decode_log_bytes(raw)
+
+
+def _read_stdin(max_bytes: int) -> str:
+    stream = sys.stdin
+    if hasattr(stream, "buffer"):
+        raw = stream.buffer.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise click.ClickException(
+                f"stdin exceeds --max-log-bytes ({max_bytes} bytes)."
+            )
+        return _decode_log_bytes(raw)
+
+    content = stream.read(max_bytes + 1)
+    if len(content.encode("utf-8", errors="replace")) > max_bytes:
+        raise click.ClickException(
+            f"stdin exceeds --max-log-bytes ({max_bytes} bytes)."
+        )
+    return content
+
+
+def _safe_terminal_text(value: object) -> str:
+    """Remove terminal controls and ANSI/OSC sequences from untrusted log text."""
+    cleaned = OutputNormalizer.strip_ansi(str(value))
+    safe_chars = []
+    for char in cleaned:
+        if char == "\n":
+            safe_chars.append(char)
+        elif char == "\t":
+            safe_chars.append(" ")
+        elif char.isprintable():
+            safe_chars.append(char)
+        else:
+            safe_chars.append("�")
+    return "".join(safe_chars)
 
 
 @click.group()
@@ -20,7 +82,7 @@ console = Console()
 def cli():
     """cifi — deterministic CI log diagnostics.
 
-    Parse logs, detect supported failure patterns and produce explainable reports.
+    Parse bounded logs, detect supported failure patterns and produce explainable reports.
     """
 
 
@@ -31,34 +93,93 @@ def cli():
 @click.option("--output", "-o", type=click.Path(dir_okay=False), help="Save output to a file.")
 @click.option("--parser", "parser_name", type=click.Choice(list(PARSER_REGISTRY.keys())), help="Force a parser.")
 @click.option("--verbose", "-v", is_flag=True, help="Display extended stack context.")
-def parse_cmd(logfile, output_json, ai_prompt, output, parser_name, verbose):
-    """Parse a log file or stdin and print a diagnostic report."""
+@click.option(
+    "--max-log-bytes",
+    type=click.IntRange(min=1, max=100 * 1024 * 1024),
+    default=DEFAULT_MAX_LOG_BYTES,
+    show_default=True,
+    help="Reject inputs larger than this number of bytes.",
+)
+@click.option(
+    "--max-diagnostics",
+    type=click.IntRange(min=1, max=10000),
+    default=DEFAULT_MAX_DIAGNOSTICS,
+    show_default=True,
+    help="Maximum diagnostics retained in one report.",
+)
+@click.option(
+    "--max-report-bytes",
+    type=click.IntRange(min=1024, max=100 * 1024 * 1024),
+    default=DEFAULT_MAX_REPORT_BYTES,
+    show_default=True,
+    help="Maximum serialized JSON or AI-prompt output size.",
+)
+@click.option(
+    "--redact-secrets",
+    is_flag=True,
+    help="Redact common credential patterns in JSON and AI-prompt output.",
+)
+def parse_cmd(
+    logfile,
+    output_json,
+    ai_prompt,
+    output,
+    parser_name,
+    verbose,
+    max_log_bytes,
+    max_diagnostics,
+    max_report_bytes,
+    redact_secrets,
+):
+    """Parse a bounded log file or stdin and print a diagnostic report."""
     if logfile:
-        with open(logfile, "r", encoding="utf-8", errors="replace") as handle:
-            content = handle.read()
+        content = _read_log_file(logfile, max_log_bytes)
         source_name = logfile
     elif not sys.stdin.isatty():
-        content = sys.stdin.read()
+        content = _read_stdin(max_log_bytes)
         source_name = "stdin"
     else:
         raise click.ClickException(
             "Provide a log file path or pipe log content through stdin."
         )
 
-    report = LogIntelligencePipeline().run(
-        content,
-        source_name=source_name,
-        parser_type=parser_name,
+    if not content.strip():
+        raise click.ClickException("The supplied log is empty.")
+
+    pipeline = LogIntelligencePipeline(
+        max_input_bytes=max_log_bytes,
+        max_diagnostics=max_diagnostics,
     )
+    try:
+        report = pipeline.run(
+            content,
+            source_name=source_name,
+            parser_type=parser_name,
+        )
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+
     exporter = JSONExporter()
 
-    if output_json:
-        result_text = exporter.export_json(report, pretty=True)
-    elif ai_prompt:
-        result_text = exporter.export_ai_prompt_format(report)
-    else:
-        _render_pretty_report(report, verbose=verbose)
-        result_text = None
+    try:
+        if output_json:
+            result_text = exporter.export_json(
+                report,
+                pretty=True,
+                redact_secrets=redact_secrets,
+                max_bytes=max_report_bytes,
+            )
+        elif ai_prompt:
+            result_text = exporter.export_ai_prompt_format(
+                report,
+                redact_secrets=redact_secrets,
+                max_bytes=max_report_bytes,
+            )
+        else:
+            _render_pretty_report(report, verbose=verbose)
+            result_text = None
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
 
     if result_text is not None:
         if output:
@@ -144,25 +265,36 @@ def list_rules_cmd():
 
 
 def _render_pretty_report(report, verbose: bool = False):
-    """Render a readable terminal summary using Rich."""
-    header = Panel(
-        f"[bold white]Log source:[/bold white] [cyan]{report.log_source}[/cyan] | "
-        f"[bold white]Ecosystem:[/bold white] [yellow]{report.detected_language.value.upper()}[/yellow] "
-        f"([cyan]{report.detected_framework.value.upper()}[/cyan]) | "
-        f"[bold white]Runtime:[/bold white] {report.execution_time_ms} ms | "
-        f"[bold red]Failures:[/bold red] {report.failure_count}",
-        title="[bold magenta]cifi — diagnostic report[/bold magenta]",
-        border_style="magenta",
+    """Render diagnostics as literal Rich Text, never as user-controlled Rich markup."""
+    header = Text()
+    header.append("Log source: ", style="bold white")
+    header.append(_safe_terminal_text(report.log_source), style="cyan")
+    header.append(" | Ecosystem: ", style="bold white")
+    header.append(_safe_terminal_text(report.detected_language.value.upper()), style="yellow")
+    header.append(" (")
+    header.append(_safe_terminal_text(report.detected_framework.value.upper()), style="cyan")
+    header.append(") | Runtime: ")
+    header.append(_safe_terminal_text(report.execution_time_ms))
+    header.append(" ms | Failures: ", style="bold white")
+    header.append(str(report.failure_count), style="bold red")
+
+    console.print(
+        Panel(
+            header,
+            title=Text("cifi — diagnostic report", style="bold magenta"),
+            border_style="magenta",
+        )
     )
-    console.print(header)
 
     if not report.diagnostics:
-        console.print("[bold green]✓ No supported failure signatures detected.[/bold green]")
+        console.print(Text("No supported failure signatures detected.", style="bold green"))
         return
 
     for index, diagnostic in enumerate(report.diagnostics, 1):
         color = "red" if diagnostic.severity.value == "error" else "yellow"
-        title = f"[{color}][{diagnostic.severity.value.upper()}] #{index}: {diagnostic.summary}[/{color}]"
+        title = Text()
+        title.append(f"[{diagnostic.severity.value.upper()}] #{index}: ", style=f"bold {color}")
+        title.append(_safe_terminal_text(diagnostic.summary), style=color)
 
         location = "Unknown"
         if diagnostic.location:
@@ -176,23 +308,39 @@ def _render_pretty_report(report, verbose: bool = False):
         if diagnostic.rule_match:
             rule = f"{diagnostic.rule_match.rule_id} ({diagnostic.rule_match.rule_name})"
 
-        lines = [
-            f"[bold]Fingerprint:[/bold] [cyan]{diagnostic.fingerprint or 'GENERIC-001'}[/cyan]",
-            f"[bold]Category:[/bold] [green]{diagnostic.category.value}[/green]",
-            f"[bold]Confidence:[/bold] {diagnostic.confidence_level.value}",
-            f"[bold]Rule:[/bold] [cyan]{rule}[/cyan]",
-            f"[bold]Location:[/bold] [yellow]{location}[/yellow]",
-            f"[bold]Why:[/bold] {diagnostic.explainability.reason if diagnostic.explainability else 'No rule matched.'}",
-            f"[bold]Suggested next step:[/bold] {diagnostic.suggested_remediation or 'Inspect the raw failure context.'}",
-            "",
-            "[bold]Raw failure trace:[/bold]",
-            diagnostic.message,
+        body = Text()
+        fields = [
+            ("Fingerprint: ", diagnostic.fingerprint or "GENERIC-001", "cyan"),
+            ("Category: ", diagnostic.category.value, "green"),
+            ("Confidence: ", diagnostic.confidence_level.value, None),
+            ("Rule: ", rule, "cyan"),
+            ("Location: ", location, "yellow"),
+            (
+                "Why: ",
+                diagnostic.explainability.reason if diagnostic.explainability else "No rule matched.",
+                None,
+            ),
+            (
+                "Suggested next step: ",
+                diagnostic.suggested_remediation or "Inspect the raw failure context.",
+                None,
+            ),
+            ("Raw failure trace: ", diagnostic.message, None),
         ]
-        if verbose and diagnostic.context and diagnostic.context.raw_lines:
-            lines.extend(["", "[bold]Log context:[/bold]"])
-            lines.extend(f"  │ {context_line}" for context_line in diagnostic.context.raw_lines)
 
-        console.print(Panel("\n".join(lines), title=title, border_style=color))
+        for label, value, value_style in fields:
+            body.append(label, style="bold")
+            body.append(_safe_terminal_text(value), style=value_style)
+            body.append("\n")
+
+        if verbose and diagnostic.context and diagnostic.context.raw_lines:
+            body.append("\nLog context:\n", style="bold")
+            for context_line in diagnostic.context.raw_lines:
+                body.append("  │ ")
+                body.append(_safe_terminal_text(context_line))
+                body.append("\n")
+
+        console.print(Panel(body, title=title, border_style=color))
 
 
 if __name__ == "__main__":
