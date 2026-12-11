@@ -120,3 +120,62 @@ def test_redaction_is_opt_in_for_library_exporter():
     exported = JSONExporter().export_json(report)
 
     assert token in exported
+
+
+def test_streaming_json_matches_string_export_and_counts_utf8_bytes():
+    from io import StringIO
+
+    report = CIFailureReport(
+        diagnostics=[
+            DiagnosticItem(
+                summary='quoted "value" with newline\nand unicode café 😀',
+                message="control:\t\x01",
+            )
+        ]
+    )
+    exporter = JSONExporter()
+    expected = exporter.export_json(report, pretty=True)
+    target = StringIO()
+
+    written = exporter.write_json(report, target, pretty=True)
+
+    assert target.getvalue() == expected
+    assert written == len(expected.encode("utf-8"))
+
+
+def test_streaming_export_checks_size_before_writing():
+    class RecordingWriter:
+        def __init__(self):
+            self.chunks = []
+
+        def write(self, chunk):
+            self.chunks.append(chunk)
+
+    report = CIFailureReport(
+        diagnostics=[DiagnosticItem(summary="too large " * 100)]
+    )
+    writer = RecordingWriter()
+
+    with pytest.raises(ValueError, match="exceeds the configured limit"):
+        JSONExporter().write_json(report, writer, max_bytes=64)
+
+    assert writer.chunks == []
+
+
+def test_export_file_streams_to_target_and_rejects_oversize_atomically(tmp_path):
+    exporter = JSONExporter()
+    target = tmp_path / "report.json"
+    target.write_text("previous report", encoding="utf-8")
+    oversized = CIFailureReport(
+        diagnostics=[DiagnosticItem(summary="x" * 5000)]
+    )
+
+    with pytest.raises(ValueError, match="exceeds the configured limit"):
+        exporter.export_file(oversized, str(target), max_bytes=1024)
+
+    assert target.read_text(encoding="utf-8") == "previous report"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["report.json"]
+
+    valid = CIFailureReport(diagnostics=[DiagnosticItem(summary="ok")])
+    exporter.export_file(valid, str(target), max_bytes=1024)
+    assert json.loads(target.read_text(encoding="utf-8"))["diagnostics"][0]["summary"] == "ok"
