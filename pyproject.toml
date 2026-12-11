@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tesslore-cifi"
-version = "0.2.2a0"
+version = "0.2.2a1"
 description = "Deterministic CI log diagnostics with explainable failure classification"
 readme = "README.md"
 requires-python = ">=3.10"

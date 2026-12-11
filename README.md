@@ -6,8 +6,8 @@ cifi is an open-source command-line tool that parses CI logs, extracts diagnosti
 
 - Python: 3.10+
 - License: Apache-2.0
-- Current development version: 0.2.2a0
-- PyPI distribution: tesslore-cifi==0.2.2a0 (published as a prerelease)
+- Current development version: 0.2.2a1 (next hardening prerelease candidate; not yet published)
+- Current public PyPI distribution: tesslore-cifi==0.2.2a0 (prerelease); 0.2.2a1 contains the hardening changes and is not yet published
 - Runtime dependencies: Pydantic, Click and Rich
 - No external AI service is required for parsing, classification or remediation guidance
 
